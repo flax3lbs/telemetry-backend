@@ -25,7 +25,7 @@ def parse_iso_datetime(value: object) -> datetime:
     Pydantic's own datetime type is too lenient for the brief: it also accepts
     Unix timestamps and bare dates, so we parse the string ourselves.
     """
-    if isinstance(value, datetime):  # already parsed, e.g. read from the database
+    if isinstance(value, datetime):  # already parsed: add() in repository.py passes one
         return value
     message = "must be a valid ISO 8601 datetime, e.g. 2026-01-31T12:00:00Z"
     # fromisoformat() allows bare dates and any separator; requiring "T" rules those out.

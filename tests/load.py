@@ -165,6 +165,7 @@ def check_contested_deletes(users: list[User]) -> None:
     def delete_all(user: User) -> list[int]:
         return [user.call("Race", "DELETE", f"/telemetry/{id}")[0] for id in contested]
 
+    # in_parallel gives one list of statuses per user. The inner zip regroups them per entry.
     for id, statuses in zip(contested, zip(*in_parallel(users, delete_all))):
         expected = [204] + [404] * (len(users) - 1)
         check(sorted(statuses) == expected, f"entry {id} wasn't deleted exactly once")
@@ -182,6 +183,7 @@ def print_mixed_results(users: list[User], elapsed: float) -> None:
     print(f"\n{total:,} requests in {elapsed:.1f} s: {total / elapsed:,.0f} per second\n")
     print(f"{'Request':<14}{'Count':>8}{'Median':>12}{'95% within':>14}{'Slowest':>12}")
     for name, seconds in sorted(combined.items()):
+        # The last of the 19 cut points that split the times into 20 parts: 95% are below it.
         slow = quantiles(seconds, n=20)[-1] if len(seconds) > 1 else seconds[0]
         print(
             f"{name:<14}{len(seconds):>8,}{median(seconds) * 1000:>9.1f} ms"

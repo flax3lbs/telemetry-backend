@@ -93,7 +93,7 @@ def test_pagination_counts_only_filtered_entries(client):
         {"limit": "ten"},
         {"offset": -1},
         {"offset": "ten"},
-        {"offset": 2**63},
+        {"offset": 2**63},  # one above SQLite's largest integer
     ],
 )
 def test_rejects_invalid_pagination(client, params):
@@ -107,7 +107,7 @@ def test_delete(client):
     assert client.delete(f"/telemetry/{first['id']}").status_code == 204
     assert client.get(f"/telemetry/{first['id']}").status_code == 404
     assert client.delete(f"/telemetry/{first['id']}").status_code == 404
-    assert add(client)["id"] != first["id"]
+    assert add(client)["id"] != first["id"]  # a deleted entry's ID is never reused
 
 
 @pytest.mark.parametrize(
@@ -160,6 +160,7 @@ def test_rejects_missing_field(client, field):
     assert response.json()["detail"][0]["loc"] == ["body", field]
 
 
+# 1e999 and the 401-digit number are too large for a float: they must not be stored as infinity.
 @pytest.mark.parametrize("number", ["NaN", "Infinity", "1e999", "1" + "0" * 400])
 def test_rejects_non_finite_numbers(client, number):
     body = (
@@ -186,7 +187,7 @@ def test_rejects_unknown_status_filter(client):
 @pytest.mark.parametrize("method", ["GET", "DELETE"])
 @pytest.mark.parametrize(
     ("id", "expected"), [("999", 404), ("abc", 422), ("0", 422), (str(2**63), 422)]
-)
+)  # 2**63 is one above SQLite's largest integer
 def test_bad_ids(client, method, id, expected):
     assert client.request(method, f"/telemetry/{id}").status_code == expected
 

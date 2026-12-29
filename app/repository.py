@@ -48,6 +48,8 @@ class TelemetryRepository:
         if status is not None:
             conditions.append("status = ?")
             parameters.append(status.value)
+        # The f-strings below only insert this fixed text. Values are always passed as
+        # parameters, so user input never becomes part of the SQL.
         where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
         with self._lock:
             # Both queries run under one lock, so the total always matches the page.
