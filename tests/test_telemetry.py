@@ -173,6 +173,14 @@ def test_rejects_non_finite_numbers(client, number):
     assert response.status_code == 422
 
 
+def test_validation_errors_leave_out_the_rejected_value(client):
+    response = client.post("/telemetry", json=VALID | {"status": "REJECTED-VALUE"})
+    assert response.status_code == 422
+    assert "REJECTED-VALUE" not in response.text
+    # FastAPI's default error would also have an "input" key holding the value.
+    assert [set(item) for item in response.json()["detail"]] == [{"type", "loc", "msg"}]
+
+
 def test_rejects_malformed_json(client):
     response = client.post(
         "/telemetry", content="{oops", headers={"Content-Type": "application/json"}
